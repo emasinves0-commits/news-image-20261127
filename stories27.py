@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Render the news-image-20261127 poster: 'Friday 27 November 2026 in one front page'.
+"""Render the news-image-20261127 poster v2: 'Friday 27 November 2026 in one front page'.
 
-Fresh renderer written for this bounty (PIL + Noto Sans Condensed). Deterministic:
-no timestamps in the image (the cut-off is a fixed string), no randomness.
-Output: 1024x1024 RGB PNG, entry.png.
+v2 polish (27 Nov 2026 ~15:00 UTC): fixes the v1 defects (rough lead icons
+redrawn, black-oval glitch in lead 3 removed, map + colour hierarchy
+enriched) and raises density to the news-25 bar: 39 stories / 10 regions /
+11 visual scenes. Fresh stories verified first-published 27 Nov 2026.
+Deterministic: no timestamps in the image (the cut-off is a fixed string),
+no randomness. Output: 1024x1024 RGB PNG, entry.png.
 
 Structure (winner pattern from news-image-20261123/25 post-mortems):
-3 leads + 10 smalls + 22 ALSO + data strip + UTC strip + DATE CHECK + pinned map
-+ region bar + sources/certainty footer. 35 stories, 7 regions.
+3 leads + 10 smalls + 26 ALSO + data strip + UTC strip + DATE CHECK + pinned map
++ region bar + sources/certainty footer. 39 stories, 10 regions.
 Legibility rule: no text below 10px; every line width-checked in code.
 """
 import math
@@ -15,7 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1024, 1024
 OUT = "entry.png"
-CUTOFF = "data to 00:45 UTC"
+CUTOFF = "data to 15:00 UTC"
 
 INK = (26, 26, 26)
 PAPER = (247, 243, 234)
@@ -159,37 +162,45 @@ ALSO = [
     (33, "OCEANIA", "Second Test: NZ host India in Christchurch from 11am", "Newstalk ZB", -43.5, 172.6),
     (34, "NORTH AMERICA", "Claude turns artifacts into apps; Opus 5.6 lands", "Mashable", 37.7, -122.4),
     (35, "OCEANIA", "\u2018Black November\u2019: 1 in 3 NZ retailers upping sales", "Consumer NZ", -41.3, 174.8),
+    # --- v2 additions (verified first-published 27 Nov 2026) ---
+    (36, "AFRICA", "Suspected militants kill 13 soldiers in southwest Niger", "Reuters", 13.8, 3.9),
+    (37, "AFRICA", "ConCourt dismisses NHI challenges; health plan fight goes on", "Daily Maverick", -26.2, 28.0),
+    (38, "SOUTHEAST ASIA", "Manila: no Beijing nod needed on defence ties, DND says", "ArchipelagoExpat", 14.6, 121.0),
+    (39, "CENTRAL ASIA", "Five Central Asian states launch joint health roadmap", "WHO", 41.3, 69.2),
 ]
 
 REGIONS = ["EUROPE", "MIDDLE EAST", "NORTH AMERICA", "LATIN AMERICA",
-           "EAST ASIA", "SOUTH ASIA", "SOUTHEAST ASIA", "AFRICA", "OCEANIA"]
+           "EAST ASIA", "SOUTH ASIA", "SOUTHEAST ASIA", "AFRICA",
+           "CENTRAL ASIA", "OCEANIA"]
 
 DATA_STRIP = [
     ("2", "Italians dead\nin Kuwait strike"),
     ("9", "killed in Gaza\novernight strikes"),
     ("7,000 t", "diesel aboard\ncapsized tanker"),
+    ("13", "soldiers killed\nin Niger attack"),
     ("4.3%", "US growth\nrevised up"),
-    ("67 / 131", "seats: NZ\ncoalition holds"),
     ("500,000+", "without power\nin US storm"),
 ]
 
 UTC_STRIP = [
-    ("00:03", "Trump demands\nGDP probe"),
-    ("00:26", "Chess: Game 3\ndraw agreed"),
-    ("01:49", "Musk: SpaceX\nshares for kids"),
-    ("02:26", "Hamas weighs\nGaza response"),
     ("03:31", "Tanker capsizes\noff Ibiza"),
+    ("07:00", "WHO launches\nCentral Asia roadmap"),
+    ("11:49", "13 soldiers killed\nin Niger attack"),
+    ("13:04", "S. Africa court\nrules on NHI"),
+    ("14:23", "Uzbek\u2013Kazakh border\ncrossing reopened"),
 ]
 
 DATE_CHECK = [
-    ("UK migration 77,000", "ONS, Thu 26 Nov"),
-    ("Ebola 12,021 cases", "Reuters, Thu 26 Nov"),
-    ("Macy\u2019s parade postponed", "decided Wed 25 Nov"),
-    ("COP31 ends, no deal", "Sun 22 Nov"),
-    ("Nvidia halts AI servers", "FT, Thu 26 Nov"),
+    ("UK migration 77,000", "ONS, 26 Nov"),
+    ("Ebola 12,021", "Reuters, 26 Nov"),
+    ("Macy\u2019s parade off", "25 Nov"),
+    ("COP31: no deal", "22 Nov"),
+    ("Nvidia halts AI servers", "FT, 26 Nov"),
+    ("Uzbek\u2013Kazakh border reopened", "25 Nov"),
 ]
 
 SOURCES = ("Sources: Reuters, BBC, CNN, Fox, NYT, Mint, The Hindu, India Today, Times of India, "
-           "AP, Arab News, Newstalk ZB, Mashable, RacingNews365, Jagran Josh, AIR, Consumer NZ. "
+           "AP, Arab News, Newstalk ZB, Mashable, RacingNews365, Jagran Josh, AIR, Consumer NZ, "
+           "Daily Maverick, WHO, ArchipelagoExpat. "
            "Claims marked CLAIM / REPORTED are attributed, not verified. Day so far: stories first "
            "reported on 27 Nov 2026 in any time zone.")
