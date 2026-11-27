@@ -13,7 +13,7 @@ PAPER = (247, 243, 234)
 PAPER2 = (255, 252, 245)
 RED = (185, 28, 28)
 NAVY = (30, 58, 95)
-GREY = (110, 105, 95)
+GREY = (90, 85, 75)
 LINE = (200, 192, 178)
 CHIP = (232, 226, 212)
 
@@ -22,7 +22,7 @@ REGION_COLORS = {
     "NORTH AMERICA": (34, 90, 60), "LATIN AMERICA": (180, 90, 20),
     "EAST ASIA": (90, 50, 120), "SOUTH ASIA": (10, 110, 110),
     "SOUTHEAST ASIA": (120, 80, 40), "AFRICA": (150, 120, 20),
-    "OCEANIA": (40, 100, 140),
+    "CENTRAL ASIA": (160, 40, 100), "OCEANIA": (40, 100, 140),
 }
 
 # ---------------------------------------------------------------- map shapes
@@ -91,9 +91,10 @@ def project(poly, x0, y0, scale, lat_top, lon_min):
 
 
 def draw_land_panel(img, x0, y0, w, h, scale, lat_top, lon_min,
-                    fill=(215, 208, 192), outline=(150, 142, 126)):
-    """Draw continents onto a panel-sized temp image (clips all spill), paste in."""
-    panel = Image.new("RGB", (w, h), (235, 231, 220))
+                    fill=(205, 196, 178), outline=(130, 122, 106)):
+    """Draw continents onto a panel-sized temp image (clips all spill), paste in.
+    v2: ocean is a soft blue-grey, land a warmer tan — stronger contrast."""
+    panel = Image.new("RGB", (w, h), (226, 232, 238))
     pd = ImageDraw.Draw(panel)
     for poly in CONTINENTS:
         pts = project(poly, 0, 0, scale, lat_top, lon_min)
@@ -126,28 +127,29 @@ def place_pin(used, x, y, bounds, r=8):
     return nx, ny
 
 
-def draw_pin(draw, x, y, num, r=8):
-    draw.ellipse([x - r, y - r, x + r, y + r], fill=RED, outline=(255, 255, 255))
+def draw_pin(draw, x, y, num, r=8, color=RED):
+    """Numbered pin, coloured by the story's region (v2 map enrichment)."""
+    draw.ellipse([x - r, y - r, x + r, y + r], fill=color, outline=(255, 255, 255))
     f = font(F_CONDB, 10)
     t = str(num)
     tw = draw.textlength(t, font=f)
     draw.text((x - tw / 2, y - 7), t, font=f, fill=(255, 255, 255))
 
 
-def draw_dot(draw, x, y, r=3):
-    draw.ellipse([x - r, y - r, x + r, y + r], fill=RED, outline=(255, 255, 255))
+def draw_dot(draw, x, y, r=3, color=RED):
+    draw.ellipse([x - r, y - r, x + r, y + r], fill=color, outline=(255, 255, 255))
 
 
 # ---------------------------------------------------------------- render
 def main():
     # --- assertions on the story set
-    assert len(ALL_STORIES) == 35, f"stories: {len(ALL_STORIES)}"
-    assert len({s['n'] for s in ALL_STORIES}) == 35, "duplicate story numbers"
+    assert len(ALL_STORIES) == 39, f"stories: {len(ALL_STORIES)}"
+    assert len({s['n'] for s in ALL_STORIES}) == 39, "duplicate story numbers"
     counts = {}
     for s in ALL_STORIES:
         counts[s['region']] = counts.get(s['region'], 0) + 1
-    assert sum(counts.values()) == 35
-    assert len(counts) == 7, f"regions covered: {len(counts)}"
+    assert sum(counts.values()) == 39
+    assert len(counts) == 10, f"regions covered: {len(counts)}"
 
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
@@ -160,25 +162,30 @@ def main():
     tw = d.textlength(title, font=f_title)
     d.text(((W - tw) / 2, 12), title, font=f_title, fill=INK)
     f_sub = font(F_CONDB, 15)
-    sub = "FRIDAY 27 NOVEMBER 2026  \u00b7  35 STORIES  \u00b7  7 REGIONS  \u00b7  " + CUTOFF.upper()
+    sub = "FRIDAY 27 NOVEMBER 2026  \u00b7  39 STORIES  \u00b7  10 REGIONS  \u00b7  " + CUTOFF.upper()
     tw = d.textlength(sub, font=f_sub)
     d.text(((W - tw) / 2, 56), sub, font=f_sub, fill=RED)
     d.line([(MX, 76), (W - MX, 76)], fill=INK, width=1)
 
     # ================= region bar =================
-    f_rb = font(F_CONDB, 11)
+    # v2: 10 regions in one line — 10px font, 8px chips, tighter gaps,
+    # with a hard width check so the bar can never spill past the margin.
+    f_rb = font(F_CONDB, 10)
     x = MX
     d.text((x, 82), "COVERAGE:", font=f_rb, fill=GREY)
-    x += d.textlength("COVERAGE: ", font=f_rb) + 6
+    x += d.textlength("COVERAGE: ", font=f_rb) + 4
     order = ["EUROPE", "MIDDLE EAST", "NORTH AMERICA", "LATIN AMERICA",
-             "EAST ASIA", "SOUTH ASIA", "OCEANIA"]
+             "EAST ASIA", "SOUTH ASIA", "SOUTHEAST ASIA", "AFRICA",
+             "CENTRAL ASIA", "OCEANIA"]
     for r in order:
         col = REGION_COLORS[r]
-        d.rectangle([x, 83, x + 9, 92], fill=col)
-        x += 13
+        d.rectangle([x, 83, x + 8, 91], fill=col)
+        x += 11
         label = f"{r} {counts[r]}"
         d.text((x, 81), label, font=f_rb, fill=INK)
-        x += d.textlength(label, font=f_rb) + 16
+        x += d.textlength(label, font=f_rb) + 10
+    if x > W - MX:
+        warn(f"region bar spills: ends at {x:.0f} > {W - MX}")
     d.line([(MX, 100), (W - MX, 100)], fill=LINE, width=1)
 
     # ================= leads =================
@@ -259,7 +266,7 @@ def main():
     my = 506
     d.line([(MX, my - 4), (W - MX, my - 4)], fill=INK, width=1)
     f_mh = font(F_CONDB, 12)
-    d.text((MX, my + 2), "WHERE IT HAPPENED \u2014 35 PINS \u00b7 SCHEMATIC MAP",
+    d.text((MX, my + 2), "WHERE IT HAPPENED \u2014 39 PINS \u00b7 SCHEMATIC MAP",
            font=f_mh, fill=INK)
     f_mn = font(F_COND, 10)
     d.text((W - MX - d.textlength("Numbers match the story list", font=f_mn),
@@ -283,10 +290,10 @@ def main():
     for s in ALL_STORIES:
         px, py = pin_xy(s['lon'], s['lat'], wx, map_y, wscale, wlat_top, wlon_min)
         if s['region'] in ("EUROPE", "MIDDLE EAST"):
-            draw_dot(d, px, py, r=3)
+            draw_dot(d, px, py, r=3, color=REGION_COLORS[s['region']])
         else:
             nx, ny = place_pin(used, px, py, wbounds, r=8)
-            draw_pin(d, nx, ny, s['n'])
+            draw_pin(d, nx, ny, s['n'], color=REGION_COLORS[s['region']])
     # europe inset: lon -11..35, lat 70..36 -> scale 146/34
     ex0, ew = 592, 208
     escale = 146 / 34
@@ -304,7 +311,7 @@ def main():
             continue
         px, py = pin_xy(s['lon'], s['lat'], ex, ey, escale, elat_top, elon_min)
         nx, ny = place_pin(eu_used, px, py, ebounds, r=7)
-        draw_pin(d, nx, ny, s['n'], r=7)
+        draw_pin(d, nx, ny, s['n'], r=7, color=REGION_COLORS[s['region']])
     # middle east inset: lon 25..65, lat 42..12 -> scale 4.8
     mx0, mw = 816, 192
     mscale = 4.8
@@ -319,26 +326,27 @@ def main():
         if s['region'] != "MIDDLE EAST":
             continue
         px, py = pin_xy(s['lon'], s['lat'], mx, myy, mscale, mlat_top, mlon_min)
-        draw_pin(d, px, py, s['n'], r=7)
+        draw_pin(d, px, py, s['n'], r=7, color=REGION_COLORS[s['region']])
 
     # ================= ALSO =================
-    ay = 678
+    # v2: 26 items, 2 cols x 13 rows, 12px rows (chips 10px tall).
+    ay = 676
     d.line([(MX, ay - 4), (W - MX, ay - 4)], fill=INK, width=1)
-    d.text((MX, ay + 2), "ALSO ON THE DAY \u2014 22 MORE STORIES",
+    d.text((MX, ay + 2), "ALSO ON THE DAY \u2014 26 MORE STORIES",
            font=f_mh, fill=INK)
     f_a = font(F_CONDB, 11)
     f_as = font(F_COND, 10)
     col_w = (W - 2 * MX - 20) // 2
     for i, (n, r, h, s, la, lo) in enumerate(ALSO):
-        col = i // 11
-        row = i % 11
+        col = i // 13
+        row = i % 13
         x0 = MX + col * (col_w + 20)
-        yy = ay + 20 + row * 13
+        yy = ay + 18 + row * 12
         d.text((x0, yy), f"{n}.", font=f_a, fill=RED)
         tx = x0 + 24
         # region chip
         chip_w = d.textlength(r, font=f_as) + 8
-        d.rectangle([tx, yy + 1, tx + chip_w, yy + 12],
+        d.rectangle([tx, yy + 1, tx + chip_w, yy + 11],
                     fill=REGION_COLORS[r])
         d.text((tx + 4, yy + 1), r, font=f_as, fill=(255, 255, 255))
         hx = tx + chip_w + 6
@@ -350,7 +358,7 @@ def main():
             d.text((sx, yy + 1), s, font=f_as, fill=GREY)
 
     # ================= data strip =================
-    dy = 845
+    dy = 855
     d.line([(MX, dy - 4), (W - MX, dy - 4)], fill=INK, width=1)
     d.text((MX, dy + 2), "THE DAY IN NUMBERS", font=f_mh, fill=INK)
     dw = (W - 2 * MX) // 6
@@ -368,7 +376,8 @@ def main():
                    fill=INK)
 
     # ================= UTC strip =================
-    uy = 913
+    # v2: a dot before each time turns the strip into a timeline.
+    uy = 920
     d.line([(MX, uy - 4), (W - MX, uy - 4)], fill=LINE, width=1)
     d.text((MX, uy + 2), "AS IT HAPPENED (UTC)", font=f_mh, fill=INK)
     uw = (W - 2 * MX - 150) // 5
@@ -376,21 +385,26 @@ def main():
     f_tc = font(F_COND, 10)
     for i, (t, cap) in enumerate(UTC_STRIP):
         x0 = MX + 150 + i * uw
+        d.ellipse([x0 - 11, uy + 5, x0 - 5, uy + 11], fill=RED)
         d.text((x0, uy + 2), t, font=f_t, fill=RED)
         for j, ln in enumerate(cap.split("\n")):
             d.text((x0 + 46, uy + 2 + j * 12), ln, font=f_tc, fill=INK)
 
     # ================= DATE CHECK =================
-    cy = 945
+    cy = 952
     d.line([(MX, cy - 4), (W - MX, cy - 4)], fill=INK, width=1)
     d.text((MX, cy + 2), "DATE CHECK \u2014 BIG STORIES THAT ARE NOT TODAY:",
            font=f_mh, fill=INK)
     f_dc = font(F_COND, 10)
     dc_items = "  \u00b7  ".join(f"{h} \u2014 {w_}" for h, w_ in DATE_CHECK)
+    if d.textlength(dc_items, font=f_dc) > W - 2 * MX:
+        warn(f"DATE CHECK spills: {d.textlength(dc_items, font=f_dc):.0f} > {W - 2 * MX}")
     d.text((MX, cy + 16), dc_items, font=f_dc, fill=GREY)
 
     # ================= footer =================
-    fy = 975
+    # v2: the centred end line is dropped (the masthead already carries it);
+    # the space it frees pays for the two extra ALSO rows.
+    fy = 984
     d.line([(MX, fy - 4), (W - MX, fy - 4)], fill=INK, width=1)
     f_f = font(F_COND, 10)
     flines = fit_text(d, SOURCES, f_f, W - 2 * MX, max_lines=3, label="footer")
@@ -398,10 +412,6 @@ def main():
     for ln in flines:
         d.text((MX, yy), ln, font=f_f, fill=GREY)
         yy += 12
-    f_end = font(F_CONDB, 10)
-    end = "THE WORLD IN ONE DAY \u00b7 FRIDAY 27 NOVEMBER 2026 \u00b7 35 STORIES, 7 REGIONS"
-    tw = d.textlength(end, font=f_end)
-    d.text(((W - tw) / 2, yy + 2), end, font=f_end, fill=NAVY)
 
     img.save("entry.png", optimize=True)
     print("saved entry.png")
@@ -412,29 +422,38 @@ def main():
 
 
 def draw_lead_art(d, idx, x0, y0, w, h):
-    """Small geometric illustration inside each lead art strip."""
+    """Small geometric illustration inside each lead art strip.
+    v2: all three redrawn — cleaner geometry, consistent 2px strokes, no
+    crude blast-star, and the lead-3 black oval is GONE (the slick is now a
+    flat dark steel-blue ellipse that reads as oil on water, not a glitch)."""
     cx = x0 + w - 52
     cy = y0 + h // 2
     if idx == 0:
-        # radar arcs + drone
-        for r in (10, 18, 26):
-            d.arc([cx - r, cy - r, cx + r, cy + r], 200, 340,
-                  fill=(255, 255, 255), width=2)
-        d.polygon([(cx - 8, cy), (cx, cy - 5), (cx + 8, cy), (cx, cy + 5)],
+        # radar screen (right) + drone silhouette (left), clean 2px strokes
+        dx = x0 + 30
+        d.polygon([(dx - 7, cy), (dx, cy - 4), (dx + 7, cy), (dx, cy + 4)],
                   fill=(255, 255, 255))
-        d.line([(cx - 12, cy - 8), (cx + 12, cy - 8)], fill=(255, 255, 255), width=2)
-        d.line([(cx - 12, cy + 8), (cx + 12, cy + 8)], fill=(255, 255, 255), width=2)
+        d.line([(dx - 10, cy - 7), (dx + 10, cy - 7)], fill=(255, 255, 255), width=2)
+        d.line([(dx - 10, cy + 7), (dx + 10, cy + 7)], fill=(255, 255, 255), width=2)
+        d.ellipse([cx - 17, cy - 17, cx + 17, cy + 17], outline=(255, 255, 255), width=2)
+        d.ellipse([cx - 8, cy - 8, cx + 8, cy + 8], outline=(255, 255, 255), width=1)
+        d.line([(cx, cy), (cx + 12, cy - 12)], fill=(255, 255, 255), width=2)
+        d.ellipse([cx + 10, cy - 14, cx + 14, cy - 10], fill=(255, 255, 255))
     elif idx == 1:
-        # blast star + skyline
-        for bx in range(5):
-            bh = 8 + (bx * 7) % 14
-            d.rectangle([x0 + 14 + bx * 12, cy + 14 - bh, x0 + 22 + bx * 12, cy + 14],
+        # night skyline + moon + stars (the crude blast-star is gone)
+        for j, bh in enumerate((14, 20, 11, 17, 13)):
+            bx0 = x0 + 12 + j * 12
+            d.rectangle([bx0, cy + 16 - bh, bx0 + 10, cy + 16],
                         fill=(255, 255, 255))
-        d.ellipse([cx - 12, cy - 12, cx + 12, cy + 12], fill=(255, 200, 80))
-        d.line([(cx, cy - 18), (cx, cy + 18)], fill=(255, 200, 80), width=2)
-        d.line([(cx - 18, cy), (cx + 18, cy)], fill=(255, 200, 80), width=2)
+            d.rectangle([bx0 + 3, cy + 16 - bh + 3, bx0 + 5, cy + 16 - bh + 6],
+                        fill=NAVY)
+        d.ellipse([cx - 10, cy - 14, cx + 10, cy + 6], fill=(255, 200, 80))
+        d.ellipse([cx - 13, cy - 17, cx + 13, cy + 9], outline=(255, 200, 80), width=1)
+        for sx, sy in ((x0 + 96, y0 + 8), (x0 + 120, y0 + 16), (cx - 26, y0 + 6)):
+            d.ellipse([sx - 1, sy - 1, sx + 1, sy + 1], fill=(255, 255, 255))
     else:
-        # ship + waves + slick: flat hull, container stack, mast, waves
+        # ship + waves + oil slick: flat hull, container stack, mast, waves,
+        # and the slick as a flat dark STEEL-BLUE ellipse (not black).
         d.polygon([(x0 + 10, cy + 2), (x0 + 16, cy - 8), (x0 + 70, cy - 8),
                    (x0 + 78, cy + 2), (x0 + 72, cy + 8), (x0 + 16, cy + 8)],
                   fill=(255, 255, 255))
@@ -446,7 +465,8 @@ def draw_lead_art(d, idx, x0, y0, w, h):
         for k, wy in enumerate((cy + 14, cy + 18)):
             d.arc([x0 + 10 + k * 6, wy - 4, x0 + 90 - k * 6, wy + 4], 0, 180,
                   fill=(150, 200, 230), width=2)
-        d.ellipse([cx - 16, cy + 2, cx + 16, cy + 10], fill=(40, 40, 40))
+        d.ellipse([cx - 22, cy + 2, cx + 22, cy + 10], fill=(22, 48, 80),
+                  outline=(150, 200, 230), width=1)
 
 
 if __name__ == "__main__":
